@@ -208,7 +208,39 @@ const META={
 };
 const ORDER=['FR','AFM','AUD','DT','IDT','IBS'];
 const IC='https://resource.cdn.icai.org/';
+/* Built-in chapter lists = ICAI study material, chapter names exactly as on https://www.icai.org/post/final-nset
+   (May 2027 onwards; AFM uses the latest published set, May 2026). RAW0 below is the older list, kept only to move saved progress. */
+const C=(t,u)=>[t,'',null,null,null,u],U=(a)=>a.map(([l,u])=>[l,IC+u]);
+const fr=(n,x)=>IC+n+'bos-aps6581-'+x+'.pdf',au=(n,x)=>IC+n+'bos-aps6580-'+x+'.pdf',dt=(n,c)=>IC+n+'bos-aps5939-ch'+c+'.pdf',gs=(n,c)=>IC+n+'bos-aps6312-p5ch'+c+'.pdf',cu=(n,c)=>IC+n+'bos-aps6312-p5-m4ch'+c+'.pdf',af=c=>IC+(87841+c)+'bos-aps2163-ch'+c+'.pdf';
 const RAW={
+FR:[
+C('Introduction to Indian Accounting Standards',fr(94768,'ch1')),
+C('Conceptual Framework for Financial Reporting under Indian Accounting Standards (Ind AS)',fr(94833,'ch2')),
+C('Ind AS on Presentation of General Purpose Financial Statements',[['Unit 1: Ind AS 1',fr(94778,'ch3u1')],['Unit 2: Ind AS 34',fr(94779,'ch3u2')],['Unit 3: Ind AS 7',fr(94780,'ch3u3')]]),
+C('Ind AS on Measurement based on Accounting Policies',[['Unit 1: Ind AS 8',fr(94781,'ch4u1')],['Unit 2: Ind AS 10',fr(94782,'ch4u2')],['Unit 3: Ind AS 113',fr(94783,'ch4u3')]]),
+C('Ind AS on Assets of the Financial Statements',[['Unit 1: Ind AS 2',fr(94786,'ch5u1')],['Unit 2: Ind AS 16',fr(94787,'ch5u2')],['Unit 3: Ind AS 23',fr(94788,'ch5u3')],['Unit 4: Ind AS 36',fr(94789,'ch5u4')],['Unit 5: Ind AS 38',fr(94790,'ch5u5')],['Unit 6: Ind AS 40',fr(94791,'ch5u6')],['Unit 7: Ind AS 105',fr(94792,'ch5u7')],['Unit 8: Ind AS 116',fr(94793,'ch5u8')]]),
+C('Ind AS on Liabilities of the Financial Statements',[['Unit 1: Ind AS 19',fr(94796,'ch6u1')],['Unit 2: Ind AS 37',fr(94797,'ch6u2')]]),
+C('Ind AS on Items impacting the Financial Statements',[['Unit 1: Ind AS 12',fr(94798,'ch7u1')],['Unit 2: Ind AS 21',fr(94799,'ch7u2')]]),
+C('Ind AS on Disclosures in the Financial Statements',[['Unit 1: Ind AS 24',fr(94800,'ch8u1')],['Unit 2: Ind AS 33',fr(94801,'ch8u2')],['Unit 3: Ind AS 108',fr(94802,'ch8u3')]]),
+C('Ind AS 115 "Revenue from Contracts with Customers"',fr(94807,'ch9')),
+C('Other Indian Accounting Standards',[['Unit 1: Ind AS 41',fr(94808,'ch10u1')],['Unit 2: Ind AS 20',fr(94809,'ch10u2')],['Unit 3: Ind AS 102',fr(94810,'ch10u3')]]),
+C('Accounting and Reporting of Financial Instruments',[1,2,3,4,5,6,7].map(k=>['Unit '+k,fr(94810+k,'ch11u'+k)])),
+C('Ind AS 103 "Business Combinations"',fr(94820,'ch12')),
+C('Consolidated and Separate Financial Statements of Group Entities',[1,2,3,4,5,6,7,8].map(k=>['Unit '+k,fr(94820+k,'ch13u'+k)])),
+C('Ind AS 101 "First-time Adoption of Ind AS"',fr(94829,'ch14')),
+C('Analysis of Financial Statements',fr(94830,'ch15')),
+C('Professional and Ethical Duty of a Chartered Accountant',fr(94831,'ch16')),
+C('Accounting and Technology',fr(94832,'ch17'))],
+AFM:['Financial Policy and Corporate Strategy','Risk Management','Advanced Capital Budgeting Decisions','Security Analysis','Security Valuation','Portfolio Management','Securitization','Mutual Funds','Derivatives Analysis and Valuation','Foreign Exchange Exposure and Risk Management','International Financial Management','Interest Rate Risk Management','Business Valuation','Mergers, Acquisitions and Corporate Restructuring','Startup Finance'].map((t,k)=>C(t,af(k+1))),
+AUD:[...['Quality Control','General Auditing Principles and Auditors Responsibilities','Audit Planning, Strategy and Execution','Materiality, Risk Assessment and Internal Control','Audit Evidence','Completion and Review','Reporting','Specialised Areas','Related Services','Review of Financial Information','Prospective Financial Information and Other Assurance Services','Digital Auditing & Assurance','Group Audits'].map((t,k)=>C(t,au(94745+k,'ch'+(k+1)))),
+C('Special Features of Audit of Banks & Non-Banking Financial Companies',[['Unit 1: Banks',au(94758,'ch14u1')],['Unit 2: NBFCs',au(94759,'ch14u2')]]),
+...['Overview of Audit of Public Sector Undertakings','Internal Audit','Due Diligence, Investigation & Forensic Accounting','Sustainable Development Goals (SDG) & Environment, Social and Governance (ESG) Assurance','Professional Ethics & Liabilities of Auditors'].map((t,k)=>C(t,au(94760+k,'ch'+(k+15))))],
+DT:[['Basic Concepts',93464],['Incomes which do not form part of Total Income',93463],['Profits and Gains of Business or Profession',93539],['Capital Gains',93724],['Income from Other Sources',94025],['Income of Other Persons included in Assessee’s Total Income',94130],['Set Off or Carry Forward',94194],['Deductions from Gross Total Income',0],['Assessment of Various Entities',94350],['Assessment of Trusts and Institutions, Political Parties and Other Special Entities',94351],['Tax Planning, Tax Avoidance and Tax Evasion',94483],['Taxation of Digital Transactions',94484],['Deduction, Collection and Recovery of Tax',94601],['Income Tax Authorities',94681],['Assessment Procedure',94682],['Appeals and Revision',94683],['Dispute Resolution',94684],['Miscellaneous Provisions',94685],['Provisions to Counteract Unethical Tax Practices',94686],['Tax Audit and Ethical Compliances',94687],['Non Resident Taxation',94691],['Double Taxation Relief',94698],['Advance Rulings',94692],['Transfer Pricing',94693],['Fundamentals of BEPS',94694],['Application and Interpretation of Tax Treaties',94695],['Overview of Model Tax Conventions',94696],['Latest Developments in International Taxation',94697]].map(([t,n],k)=>C(t,n?dt(n,k+1):IC+'94202CHP-8%20Deduction%20from%20Gross%20Total%20Income.pdf')),
+IDT:[['#','GST'],...['Supply under GST','Charge of GST','Place of Supply','Exemptions from GST','Time of Supply','Value of Supply','Input Tax Credit','Registration','Tax Invoice, Credit and Debit Notes','Accounts and Records; E-way Bill','Payment of Tax','Electronic Commerce Transactions','Returns','Import and Export Under GST','Refunds','Job Work','Assessment and Audit','Inspection, Search, Seizure and Arrest','Demands and Recovery','Liability to Pay in Certain Cases','Offences and Penalties and Ethical Aspects under GST','Appeals and Revision','Advance Ruling','Miscellaneous Provisions'].map((t,k)=>C(t,gs(k<6?94276+k:94704+k-6,k+1))),
+['#','Customs & FTP'],...['Levy of and Exemptions from Customs Duty','Types of Duty','Classification of Imported and Export Goods','Valuation under the Customs Act, 1962','Importation and Exportation of Goods','Warehousing','Refund','Foreign Trade Policy'].map((t,k)=>C(t,cu(k<7?94733+k:94741,k+1)))],
+IBS:[['IBS Case Study Digest Volume-II','',null,null,IC+'86797bos-aps1317-ibs-csd-vol-2.pdf'],['IBS Case Study Digest','',null,null,IC+'80945bos65122.pdf'],['Case Studies Published in Students\' Journal','',null,null,'https://www.icai.org/post/bos-case-published-stu-journal'],['Notes, Assignments, and Additional Guidance Content','',null,null,'https://www.icai.org/post/bos-notes-assignments-and-additional-guidance-content']]
+};
+const RAW0={
 DT:[
 ['Basics, Tax Rates AY 26-27 & Alternate Taxation Regime','01',1,null,null,[['Ch 1 Basic Concepts',IC+'93464bos-aps5939-ch1.pdf']]],
 ['Income from Capital Gains','19',339,null,null,[['Ch 4 Capital Gains',IC+'93724bos-aps5939-ch4.pdf']]],
@@ -417,6 +449,11 @@ const L={};
 ORDER.forEach(s=>{let g='';L[s]=[];RAW[s].forEach(r=>{if(r[0]==='#'){g=r[1];return}L[s].push({i:L[s].length,t:r[0],nb:r[1]||'',pg:r[2],alt:r[3],url:r[4],pdf:r[5],g})})});
 /* user-editable chapters: S.cust[subject] = full replacement list (chapter order = index; progress/notes follow the index) */
 const L0={};ORDER.forEach(s=>L0[s]=L[s].map(c=>({...c})));
+/* old built-in list (RAW0) and where each old chapter goes in the ICAI list (matched by its ICAI PDF link; -1 = no match) */
+const O0={};ORDER.forEach(s=>{let g='';O0[s]=[];RAW0[s].forEach(r=>{if(r[0]==='#'){g=r[1];return}O0[s].push({i:O0[s].length,t:r[0],nb:r[1]||'',pg:r[2],alt:r[3],url:r[4],pdf:r[5],g})})});
+const urlsOf=c=>[...(Array.isArray(c.pdf)?c.pdf.map(p=>p[1]):c.pdf?[c.pdf]:[]),...(c.url?[c.url]:[])];
+const MAP27={};ORDER.forEach(s=>{const nu=L0[s].map(c=>new Set(urlsOf(c)));MAP27[s]=O0[s].map(c=>{for(const u of urlsOf(c)){const j=nu.findIndex(z=>z.has(u));if(j>=0)return j}return -1});
+ L0[s].forEach((c,j)=>{const ps=O0[s].filter((o,k)=>MAP27[s][k]===j&&o.pg!=null).map(o=>o.pg);if(c.pg==null&&ps.length)c.pg=Math.min(...ps)})});
 /* one-time DT chapter update (new book index, TY 2026-27) for listed users only.
    [title, notebook ref, old built-in DT indexes merged into it (progress/sessions/notes move here), optional index to copy module links from]
    Old chapters not listed here are kept at the end so nothing is lost. */
@@ -448,16 +485,31 @@ const DT2=[
 ['Virtual Digital Assets (VDA)','24.1',[28]]];
 /* v3: fold the old chapters the new book doesn't list into the nearest book chapter (index in DT2), then drop them */
 const DT3={'Advance Tax, TDS & TCS':14,'The Black Money Act, 2015':19,'Exempt Income':0,'Tax Audit & Ethical Compliance':18,'Non-Resident & NRI Taxation':20,'Model Tax Conventions (MTC)':20,'Application & Interpretation of Tax Treaties':20,'Base Erosion & Profit Shifting (BEPS)':20,'Latest Developments in International Taxation':20,'Remaining Case Laws & Concepts':18};
-function dtRe(x,mp){const np={};for(const k in x.progress||{}){const[a,b]=k.split(':');if(a!=='DT'){np[k]=x.progress[k];continue}const j=mp[+b];if(j==null)continue;const t=np['DT:'+j]=np['DT:'+j]||{};for(const f in x.progress[k])t[f]=(t[f]||x.progress[k][f])?1:0}x.progress=np;
- const fx=v=>{if(v&&v.s==='DT'&&mp[v.i]!=null)v.i=mp[v.i]};(x.sessions||[]).forEach(fx);(x.notes||[]).forEach(fx);fx(x.active)}
+function dtRe(x,mp,S0='DT'){const np={};for(const k in x.progress||{}){const[a,b]=k.split(':');if(a!==S0){np[k]=x.progress[k];continue}const j=mp[+b];if(j==null)continue;const t=np[S0+':'+j]=np[S0+':'+j]||{};for(const f in x.progress[k])t[f]=(t[f]||x.progress[k][f])?1:0}x.progress=np;
+ const fx=v=>{if(v&&v.s===S0&&mp[v.i]!=null)v.i=mp[v.i]};(x.sessions||[]).forEach(fx);(x.notes||[]).forEach(fx);fx(x.active)}
 function migDT(x){try{if(!x||!USER||!DTV2_USERS.includes(String(USER).toLowerCase()))return false;x.set=x.set||{};let ch=false;
- if(!x.set.dtV2){const B=L0.DT,ttl=B.map(c=>c.t),old=(x.cust&&Array.isArray(x.cust.DT)&&x.cust.DT.length)?x.cust.DT:B,map={};
+ if(!x.set.dtV2){const B=O0.DT,ttl=B.map(c=>c.t),old=(x.cust&&Array.isArray(x.cust.DT)&&x.cust.DT.length)?x.cust.DT:B,map={};
   const nw=DT2.map(([t,nb,src,ref],k)=>{src.forEach(j=>map[j]=k);const r=src.length?src:[ref],f=B[r[0]]||{},pdf=[];r.forEach(j=>((B[j]||{}).pdf||[]).forEach(p=>{if(!pdf.some(q=>q[1]===p[1]))pdf.push(p)}));return{t,nb,pg:f.pg??null,alt:null,url:null,pdf,g:''}});
   const mp=old.map(c=>{const j=ttl.indexOf(c.t);if(j>=0&&map[j]!=null)return map[j];const o={...c};delete o.i;nw.push(o);return nw.length-1});
   dtRe(x,mp);x.cust={...(x.cust||{}),DT:nw};x.set.dtV2=1;ch=true}
  if(!x.set.dtV3&&x.cust&&Array.isArray(x.cust.DT)){const cur=x.cust.DT,keep=[],mp=cur.map((c,i)=>{if(i>=DT2.length&&DT3[c.t]!=null)return DT3[c.t];keep.push(c);return keep.length-1});
   dtRe(x,mp);x.cust={...x.cust,DT:keep};x.set.dtV3=1;ch=true}
+ if(!x.set.dtV4&&x.cust&&Array.isArray(x.cust.DT)){x.cust.DT.forEach((c,i)=>{if(DT4[i]&&DT2[i]&&c.t===DT2[i][0])c.pdf=DT4[i].map(n=>n?['Ch '+n+' '+L0.DT[n-1].t,urlsOf(L0.DT[n-1])[0]]:['About Notifications and Significant Select Cases',IC+'94851bos-aps5939-notification.pdf'])});x.set.dtV4=1;ch=true}
  return ch}catch(e){console.error('DT update',e);return false}}
+/* ICAI May 2027 study material chapters (by ICAI chapter no.; 0 = notifications & select cases) for each book chapter above */
+const DT4=[[1,2],[4],[5,4,9],[3],[3],[10,9],[6],[7],[8],[9],[10],[3],[10],[14],[15,13],[16],[17],[11,19],[18,20,0],[18,19],[22,21,25,26,27,28],[24],[23],[12]];
+/* one-time move of every user's saved progress from the old built-in lists to the ICAI lists (subjects the user customised are left alone) */
+function migICAI(x){try{if(!x||!USER)return false;x.set=x.set||{};if(x.set.icai27)return false;
+ const own=USER&&DTV2_USERS.includes(String(USER).toLowerCase());
+ ORDER.forEach(s=>{if(x.cust&&Array.isArray(x.cust[s])&&x.cust[s].length)return;
+  /* listed users keep their faculty-book list (same order, so progress stays put); its links already point to the current ICAI files */
+  if(own){x.cust=x.cust||{};x.cust[s]=O0[s].map(c=>{const o={...c};delete o.i;return o});return}
+  const m=MAP27[s].map(j=>j<0?null:j),extra=[];
+  const used=k=>Object.keys(x.progress||{}).some(q=>q===s+':'+k&&Object.values(x.progress[q]).some(Boolean))||(x.sessions||[]).some(v=>v.s===s&&v.i===k)||(x.notes||[]).some(v=>v.s===s&&v.i===k);
+  m.forEach((j,k)=>{if(j==null&&O0[s][k]&&used(k)){const o={...O0[s][k]};delete o.i;extra.push(o);m[k]=L0[s].length+extra.length-1}});
+  dtRe(x,m,s);if(extra.length){x.cust=x.cust||{};x.cust[s]=[...L0[s].map(c=>{const o={...c};delete o.i;return o}),...extra]}});
+ x.set.icai27=1;return true}catch(e){console.error('ICAI update',e);return false}}
+function migAll(x){const a=migDT(x),b=migICAI(x);return a||b}
 function applyCust(){ORDER.forEach(s=>{const cu=S&&S.cust&&S.cust[s];L[s].length=0;(Array.isArray(cu)&&cu.length?cu:L0[s]).forEach((c,i)=>L[s].push({...c,i}))})}
 
 /* ---------- STATE ---------- */
@@ -507,7 +559,7 @@ function norm(r){const d=JSON.parse(JSON.stringify(DEF));r=r||{};return{...d,...
 function loadLocal(u){try{const r=JSON.parse(localStorage.getItem(ukey(u)));if(r)return norm(r)}catch(e){storeOK=false}return null}
 function fixNames(){(S.notes||[]).forEach(n=>{if(n.t==='Faculty')n.t='Additional Questions'});const o={DT:'DT_module.pdf',IDT:'IDT_module.pdf',AUD:'Audit_Module.pdf',FR:'FR_module.pdf',AFM:'AFM_module.pdf'};for(const k in o)if(S.set.files[k]===o[k])S.set.files[k]=DEF.set.files[k]}
 /* --- merge two or more copies of the same account (laptop + mobile) --- */
-function mergeS(list){list.forEach(migDT);list=list.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));const base=JSON.parse(JSON.stringify(list[0])),del=new Set(),ss=new Map(),nn=new Map(),tt=new Map(),pp=new Map(),pr={};
+function mergeS(list){list.forEach(migAll);list=list.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));const base=JSON.parse(JSON.stringify(list[0])),del=new Set(),ss=new Map(),nn=new Map(),tt=new Map(),pp=new Map(),pr={};
  list.forEach(x=>(x.del||[]).forEach(i=>del.add(i)));
  list.slice().reverse().forEach(x=>{(x.sessions||[]).forEach(v=>ss.set(v.id,v));(x.notes||[]).forEach(v=>nn.set(v.id,v));(x.tests||[]).forEach(v=>tt.set(v.id,v));(x.papers||[]).forEach(v=>pp.set(v.id,v));for(const k in x.progress||{}){pr[k]=pr[k]||{};for(const f in x.progress[k])pr[k][f]=(pr[k][f]||x.progress[k][f])?1:0}});
  base.sessions=[...ss.values()].filter(v=>!del.has(v.id));base.notes=[...nn.values()].filter(v=>!del.has(v.id));base.tests=[...tt.values()].filter(v=>!del.has(v.id));base.papers=[...pp.values()].filter(v=>!del.has(v.id));base.progress=pr;base.del=[...del];base.cust=Object.assign({},...list.slice().reverse().map(x=>x.cust||{}));
@@ -847,7 +899,7 @@ const SELK=()=>'caPlanner.sel.'+USER;
 function lastChap(s){if(!L[s])return null;let i=null,t=-1;S.sessions.forEach(x=>{if(x.s===s&&L[s][x.i]&&x.st>t){t=x.st;i=x.i}});if(S.active&&S.active.s===s&&L[s][S.active.i]&&S.active.st>t)i=S.active.i;return i}
 function selSave(){try{localStorage.setItem(SELK(),JSON.stringify({pS,pC,pA,cS}))}catch(e){}}
 function selLoad(){try{const o=JSON.parse(localStorage.getItem(SELK())||'null');if(!o)return false;if(L[o.cS])cS=o.cS;return false}catch(e){return false}}
-function render(){if(!USER)return;if(migDT(S))setTimeout(save,0);applyCust();buildActs();if(selUser!==USER){selUser=USER;if(selLoad())pTouched=true}nav();ubar();warn();const d=daysLeft();$('#dl').textContent=d>0?d:0;{const at=((S.set&&S.set.att)||'MAY 2027').toUpperCase();$('#ttl').innerHTML='CA FINAL <span>·</span> '+esc(at);document.title='CA Final '+at.charAt(0)+at.slice(1).toLowerCase()+' · Study Punch Card'}const smx=(document.querySelector('.setmenu')||{}).scrollLeft||0;$('#main').innerHTML=({dash:vDash,cmp:vCmp,punch:()=>(S.active?'':vRemember())+vPunch(),chap:vChap,notes:vNotes,log:vLog,mock:vMock,set:vSet})[tab]();hydrate();{const m=document.querySelector('.setmenu');if(m){m.scrollLeft=smx;const a=m.querySelector('.sitem.on');if(a){if(a.offsetLeft<m.scrollLeft)m.scrollLeft=Math.max(0,a.offsetLeft-8);else if(a.offsetLeft+a.offsetWidth>m.scrollLeft+m.clientWidth)m.scrollLeft=a.offsetLeft+a.offsetWidth-m.clientWidth+8}}}}
+function render(){if(!USER)return;if(migAll(S))setTimeout(save,0);applyCust();buildActs();if(selUser!==USER){selUser=USER;if(selLoad())pTouched=true}nav();ubar();warn();const d=daysLeft();$('#dl').textContent=d>0?d:0;{const at=((S.set&&S.set.att)||'MAY 2027').toUpperCase();$('#ttl').innerHTML='CA FINAL <span>·</span> '+esc(at);document.title='CA Final '+at.charAt(0)+at.slice(1).toLowerCase()+' · Study Punch Card'}const smx=(document.querySelector('.setmenu')||{}).scrollLeft||0;$('#main').innerHTML=({dash:vDash,cmp:vCmp,punch:()=>(S.active?'':vRemember())+vPunch(),chap:vChap,notes:vNotes,log:vLog,mock:vMock,set:vSet})[tab]();hydrate();{const m=document.querySelector('.setmenu');if(m){m.scrollLeft=smx;const a=m.querySelector('.sitem.on');if(a){if(a.offsetLeft<m.scrollLeft)m.scrollLeft=Math.max(0,a.offsetLeft-8);else if(a.offsetLeft+a.offsetWidth>m.scrollLeft+m.clientWidth)m.scrollLeft=a.offsetLeft+a.offsetWidth-m.clientWidth+8}}}}
 
 function coachData(m){
  const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return(m[dk(d)]||{}).t||0},tg=+S.set.target||0,dl=daysLeft(),T=[];
