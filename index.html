@@ -446,13 +446,18 @@ const DT2=[
 ['Transfer Pricing','22.1',[33]],
 ['Advance Ruling','23.1',[36]],
 ['Virtual Digital Assets (VDA)','24.1',[28]]];
-function migDT(x){try{if(!x||!USER||!DTV2_USERS.includes(String(USER).toLowerCase()))return false;x.set=x.set||{};if(x.set.dtV2)return false;
- const B=L0.DT,ttl=B.map(c=>c.t),old=(x.cust&&Array.isArray(x.cust.DT)&&x.cust.DT.length)?x.cust.DT:B,map={};
- const nw=DT2.map(([t,nb,src,ref],k)=>{src.forEach(j=>map[j]=k);const r=src.length?src:[ref],f=B[r[0]]||{},pdf=[];r.forEach(j=>((B[j]||{}).pdf||[]).forEach(p=>{if(!pdf.some(q=>q[1]===p[1]))pdf.push(p)}));return{t,nb,pg:f.pg??null,alt:null,url:null,pdf,g:''}});
- const mp=old.map(c=>{const j=ttl.indexOf(c.t);if(j>=0&&map[j]!=null)return map[j];const o={...c};delete o.i;nw.push(o);return nw.length-1});
- const np={};for(const k in x.progress||{}){const[a,b]=k.split(':');if(a!=='DT'){np[k]=x.progress[k];continue}const j=mp[+b];if(j==null)continue;const t=np['DT:'+j]=np['DT:'+j]||{};for(const f in x.progress[k])t[f]=(t[f]||x.progress[k][f])?1:0}x.progress=np;
- const fx=v=>{if(v&&v.s==='DT'&&mp[v.i]!=null)v.i=mp[v.i]};(x.sessions||[]).forEach(fx);(x.notes||[]).forEach(fx);fx(x.active);
- x.cust={...(x.cust||{}),DT:nw};x.set.dtV2=1;return true}catch(e){console.error('DT update',e);return false}}
+/* v3: fold the old chapters the new book doesn't list into the nearest book chapter (index in DT2), then drop them */
+const DT3={'Advance Tax, TDS & TCS':14,'The Black Money Act, 2015':19,'Exempt Income':0,'Tax Audit & Ethical Compliance':18,'Non-Resident & NRI Taxation':20,'Model Tax Conventions (MTC)':20,'Application & Interpretation of Tax Treaties':20,'Base Erosion & Profit Shifting (BEPS)':20,'Latest Developments in International Taxation':20,'Remaining Case Laws & Concepts':18};
+function dtRe(x,mp){const np={};for(const k in x.progress||{}){const[a,b]=k.split(':');if(a!=='DT'){np[k]=x.progress[k];continue}const j=mp[+b];if(j==null)continue;const t=np['DT:'+j]=np['DT:'+j]||{};for(const f in x.progress[k])t[f]=(t[f]||x.progress[k][f])?1:0}x.progress=np;
+ const fx=v=>{if(v&&v.s==='DT'&&mp[v.i]!=null)v.i=mp[v.i]};(x.sessions||[]).forEach(fx);(x.notes||[]).forEach(fx);fx(x.active)}
+function migDT(x){try{if(!x||!USER||!DTV2_USERS.includes(String(USER).toLowerCase()))return false;x.set=x.set||{};let ch=false;
+ if(!x.set.dtV2){const B=L0.DT,ttl=B.map(c=>c.t),old=(x.cust&&Array.isArray(x.cust.DT)&&x.cust.DT.length)?x.cust.DT:B,map={};
+  const nw=DT2.map(([t,nb,src,ref],k)=>{src.forEach(j=>map[j]=k);const r=src.length?src:[ref],f=B[r[0]]||{},pdf=[];r.forEach(j=>((B[j]||{}).pdf||[]).forEach(p=>{if(!pdf.some(q=>q[1]===p[1]))pdf.push(p)}));return{t,nb,pg:f.pg??null,alt:null,url:null,pdf,g:''}});
+  const mp=old.map(c=>{const j=ttl.indexOf(c.t);if(j>=0&&map[j]!=null)return map[j];const o={...c};delete o.i;nw.push(o);return nw.length-1});
+  dtRe(x,mp);x.cust={...(x.cust||{}),DT:nw};x.set.dtV2=1;ch=true}
+ if(!x.set.dtV3&&x.cust&&Array.isArray(x.cust.DT)){const cur=x.cust.DT,keep=[],mp=cur.map((c,i)=>{if(i>=DT2.length&&DT3[c.t]!=null)return DT3[c.t];keep.push(c);return keep.length-1});
+  dtRe(x,mp);x.cust={...x.cust,DT:keep};x.set.dtV3=1;ch=true}
+ return ch}catch(e){console.error('DT update',e);return false}}
 function applyCust(){ORDER.forEach(s=>{const cu=S&&S.cust&&S.cust[s];L[s].length=0;(Array.isArray(cu)&&cu.length?cu:L0[s]).forEach((c,i)=>L[s].push({...c,i}))})}
 
 /* ---------- STATE ---------- */
