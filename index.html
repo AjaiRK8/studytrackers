@@ -417,6 +417,42 @@ const L={};
 ORDER.forEach(s=>{let g='';L[s]=[];RAW[s].forEach(r=>{if(r[0]==='#'){g=r[1];return}L[s].push({i:L[s].length,t:r[0],nb:r[1]||'',pg:r[2],alt:r[3],url:r[4],pdf:r[5],g})})});
 /* user-editable chapters: S.cust[subject] = full replacement list (chapter order = index; progress/notes follow the index) */
 const L0={};ORDER.forEach(s=>L0[s]=L[s].map(c=>({...c})));
+/* one-time DT chapter update (new book index, TY 2026-27) for listed users only.
+   [title, notebook ref, old built-in DT indexes merged into it (progress/sessions/notes move here), optional index to copy module links from]
+   Old chapters not listed here are kept at the end so nothing is lost. */
+const DTV2_USERS=['ajai.rk16@gmail.com'];
+const DT2=[
+['Basics & Tax Rates for TY 2026-27','1.1',[0]],
+['Income from Capital Gains','2.1',[1]],
+['Income from Other Sources (incl. Dividend, Liquidation, Buy Back, Amalgamation & Demerger)','3.1',[2,3,4,5]],
+['Profits & Gains of Business or Profession (PGBP)','4.1',[6]],
+['Income Computation & Disclosure Standards (ICDS)','5.1',[7]],
+['Taxation of Political Parties, Firm/LLP & AOP/BOI','6.1',[8,9,10]],
+['Clubbing of Income','7.1',[18]],
+['Aggregation of Income, Set-off & Carry Forward of Losses','8.1',[19]],
+['Deduction from Gross Total Income (incl. SEZ)','9.1',[17,16]],
+['Minimum Alternate Tax & Alternate Minimum Tax (MAT/AMT)','10.1',[14,15]],
+['Business Trust, Investment Fund, Securitisation Trust & VCC/VCF','11.1',[11,12,13]],
+['Tonnage Taxation','12.1',[30]],
+['Taxation of Non-Profit Organisation (NPO)','13.1',[31]],
+['Income Tax Authorities & their Powers','14.1',[],21],
+['Return Filing & Assessment Procedure','15.1',[21]],
+['Appeals & Revisions','16.1',[22]],
+['Dispute Resolution Committee (DRC)','17.1',[23]],
+['Tax Planning, Tax Avoidance, Tax Evasion & GAAR','18.1',[27]],
+['Miscellaneous Provisions','19.1',[24]],
+['Penalties & Prosecution','20.1',[25]],
+['DTAA (Double Taxation Relief)','21.1',[35,41,42]],
+['Transfer Pricing','22.1',[33]],
+['Advance Ruling','23.1',[36]],
+['Virtual Digital Assets (VDA)','24.1',[28]]];
+function migDT(x){try{if(!x||!USER||!DTV2_USERS.includes(String(USER).toLowerCase()))return false;x.set=x.set||{};if(x.set.dtV2)return false;
+ const B=L0.DT,ttl=B.map(c=>c.t),old=(x.cust&&Array.isArray(x.cust.DT)&&x.cust.DT.length)?x.cust.DT:B,map={};
+ const nw=DT2.map(([t,nb,src,ref],k)=>{src.forEach(j=>map[j]=k);const r=src.length?src:[ref],f=B[r[0]]||{},pdf=[];r.forEach(j=>((B[j]||{}).pdf||[]).forEach(p=>{if(!pdf.some(q=>q[1]===p[1]))pdf.push(p)}));return{t,nb,pg:f.pg??null,alt:null,url:null,pdf,g:''}});
+ const mp=old.map(c=>{const j=ttl.indexOf(c.t);if(j>=0&&map[j]!=null)return map[j];const o={...c};delete o.i;nw.push(o);return nw.length-1});
+ const np={};for(const k in x.progress||{}){const[a,b]=k.split(':');if(a!=='DT'){np[k]=x.progress[k];continue}const j=mp[+b];if(j==null)continue;const t=np['DT:'+j]=np['DT:'+j]||{};for(const f in x.progress[k])t[f]=(t[f]||x.progress[k][f])?1:0}x.progress=np;
+ const fx=v=>{if(v&&v.s==='DT'&&mp[v.i]!=null)v.i=mp[v.i]};(x.sessions||[]).forEach(fx);(x.notes||[]).forEach(fx);fx(x.active);
+ x.cust={...(x.cust||{}),DT:nw};x.set.dtV2=1;return true}catch(e){console.error('DT update',e);return false}}
 function applyCust(){ORDER.forEach(s=>{const cu=S&&S.cust&&S.cust[s];L[s].length=0;(Array.isArray(cu)&&cu.length?cu:L0[s]).forEach((c,i)=>L[s].push({...c,i}))})}
 
 /* ---------- STATE ---------- */
@@ -466,7 +502,7 @@ function norm(r){const d=JSON.parse(JSON.stringify(DEF));r=r||{};return{...d,...
 function loadLocal(u){try{const r=JSON.parse(localStorage.getItem(ukey(u)));if(r)return norm(r)}catch(e){storeOK=false}return null}
 function fixNames(){(S.notes||[]).forEach(n=>{if(n.t==='Faculty')n.t='Additional Questions'});const o={DT:'DT_module.pdf',IDT:'IDT_module.pdf',AUD:'Audit_Module.pdf',FR:'FR_module.pdf',AFM:'AFM_module.pdf'};for(const k in o)if(S.set.files[k]===o[k])S.set.files[k]=DEF.set.files[k]}
 /* --- merge two or more copies of the same account (laptop + mobile) --- */
-function mergeS(list){list=list.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));const base=JSON.parse(JSON.stringify(list[0])),del=new Set(),ss=new Map(),nn=new Map(),tt=new Map(),pp=new Map(),pr={};
+function mergeS(list){list.forEach(migDT);list=list.slice().sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));const base=JSON.parse(JSON.stringify(list[0])),del=new Set(),ss=new Map(),nn=new Map(),tt=new Map(),pp=new Map(),pr={};
  list.forEach(x=>(x.del||[]).forEach(i=>del.add(i)));
  list.slice().reverse().forEach(x=>{(x.sessions||[]).forEach(v=>ss.set(v.id,v));(x.notes||[]).forEach(v=>nn.set(v.id,v));(x.tests||[]).forEach(v=>tt.set(v.id,v));(x.papers||[]).forEach(v=>pp.set(v.id,v));for(const k in x.progress||{}){pr[k]=pr[k]||{};for(const f in x.progress[k])pr[k][f]=(pr[k][f]||x.progress[k][f])?1:0}});
  base.sessions=[...ss.values()].filter(v=>!del.has(v.id));base.notes=[...nn.values()].filter(v=>!del.has(v.id));base.tests=[...tt.values()].filter(v=>!del.has(v.id));base.papers=[...pp.values()].filter(v=>!del.has(v.id));base.progress=pr;base.del=[...del];base.cust=Object.assign({},...list.slice().reverse().map(x=>x.cust||{}));
@@ -806,7 +842,7 @@ const SELK=()=>'caPlanner.sel.'+USER;
 function lastChap(s){if(!L[s])return null;let i=null,t=-1;S.sessions.forEach(x=>{if(x.s===s&&L[s][x.i]&&x.st>t){t=x.st;i=x.i}});if(S.active&&S.active.s===s&&L[s][S.active.i]&&S.active.st>t)i=S.active.i;return i}
 function selSave(){try{localStorage.setItem(SELK(),JSON.stringify({pS,pC,pA,cS}))}catch(e){}}
 function selLoad(){try{const o=JSON.parse(localStorage.getItem(SELK())||'null');if(!o)return false;if(L[o.cS])cS=o.cS;return false}catch(e){return false}}
-function render(){if(!USER)return;applyCust();buildActs();if(selUser!==USER){selUser=USER;if(selLoad())pTouched=true}nav();ubar();warn();const d=daysLeft();$('#dl').textContent=d>0?d:0;{const at=((S.set&&S.set.att)||'MAY 2027').toUpperCase();$('#ttl').innerHTML='CA FINAL <span>·</span> '+esc(at);document.title='CA Final '+at.charAt(0)+at.slice(1).toLowerCase()+' · Study Punch Card'}const smx=(document.querySelector('.setmenu')||{}).scrollLeft||0;$('#main').innerHTML=({dash:vDash,cmp:vCmp,punch:()=>(S.active?'':vRemember())+vPunch(),chap:vChap,notes:vNotes,log:vLog,mock:vMock,set:vSet})[tab]();hydrate();{const m=document.querySelector('.setmenu');if(m){m.scrollLeft=smx;const a=m.querySelector('.sitem.on');if(a){if(a.offsetLeft<m.scrollLeft)m.scrollLeft=Math.max(0,a.offsetLeft-8);else if(a.offsetLeft+a.offsetWidth>m.scrollLeft+m.clientWidth)m.scrollLeft=a.offsetLeft+a.offsetWidth-m.clientWidth+8}}}}
+function render(){if(!USER)return;if(migDT(S))setTimeout(save,0);applyCust();buildActs();if(selUser!==USER){selUser=USER;if(selLoad())pTouched=true}nav();ubar();warn();const d=daysLeft();$('#dl').textContent=d>0?d:0;{const at=((S.set&&S.set.att)||'MAY 2027').toUpperCase();$('#ttl').innerHTML='CA FINAL <span>·</span> '+esc(at);document.title='CA Final '+at.charAt(0)+at.slice(1).toLowerCase()+' · Study Punch Card'}const smx=(document.querySelector('.setmenu')||{}).scrollLeft||0;$('#main').innerHTML=({dash:vDash,cmp:vCmp,punch:()=>(S.active?'':vRemember())+vPunch(),chap:vChap,notes:vNotes,log:vLog,mock:vMock,set:vSet})[tab]();hydrate();{const m=document.querySelector('.setmenu');if(m){m.scrollLeft=smx;const a=m.querySelector('.sitem.on');if(a){if(a.offsetLeft<m.scrollLeft)m.scrollLeft=Math.max(0,a.offsetLeft-8);else if(a.offsetLeft+a.offsetWidth>m.scrollLeft+m.clientWidth)m.scrollLeft=a.offsetLeft+a.offsetWidth-m.clientWidth+8}}}}
 
 function coachData(m){
  const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return(m[dk(d)]||{}).t||0},tg=+S.set.target||0,dl=daysLeft(),T=[];
