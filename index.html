@@ -752,9 +752,15 @@ function exportLog(){const rows=[['ID','Date','Start','End','Minutes','Hours','S
 function exportNotes(){const rows=[['ID','Created','SubjectCode','Subject','ChapterNo','Chapter','Type','Note','Status','SessionID','LDRQuestions','LDRData']];
  [...S.notes].sort((a,b)=>a.c-b.c).forEach(n=>{const c=L[n.s][n.i];rows.push([n.id,new Date(n.c).toISOString(),n.s,META[n.s].n,n.i+1,c?c.t:'',n.t,n.x,n.rm?'Removed':isDone(n)?'Done':'Open',n.sid||'',ldrAll(n),ldrList(n).length?JSON.stringify(ldrList(n)):''])});csvOut('ca-sticky-notes',rows)}
 /* --- sticky notes: printable PDF (images shown inline) + ZIP with every attachment (images, PDFs, HTML, voice notes) --- */
-async function exportNotesAll(){
- const ns=[...S.notes].filter(n=>!n.rm).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||a.i-b.i||a.c-b.c);
- if(!ns.length)return alert('No sticky notes to export.');
+/* choose what to export: all notes, one subject, or one chapter */
+function exportNotesDlg(){const d=$('#dlg'),act=S.notes.filter(n=>!n.rm),cnt=f=>act.filter(f).length;
+ d.innerHTML=`<h2 style="font:700 20px var(--fh);margin:0 0 6px">Export sticky notes</h2><small>One PDF with the chosen notes (images included), plus a ZIP of their attached files.</small><label class="f">SUBJECT</label><select id="xS"><option value="">All subjects (${act.length} notes)</option>${ORDER.map(s=>`<option value="${s}">${esc(META[s].n)} (${cnt(n=>n.s===s)})</option>`).join('')}</select><label class="f">CHAPTER</label><select id="xC"></select><div style="display:flex;gap:8px;margin-top:16px"><button class="btn acc" id="xOk">Export PDF + files</button><button class="btn ghost" id="xNo">Cancel</button></div>`;
+ const fc=()=>{const s=$('#xS').value;$('#xC').disabled=!s;$('#xC').innerHTML=s?`<option value="">All chapters (${cnt(n=>n.s===s)})</option>`+L[s].map(c=>[c,cnt(n=>n.s===s&&n.i===c.i)]).filter(([,k])=>k).map(([c,k])=>`<option value="${c.i}">${pad(c.i+1)}. ${esc(c.t)} (${k})</option>`).join(''):'<option value="">All chapters</option>'};
+ fc();$('#xS').onchange=fc;$('#xNo').onclick=()=>d.close();
+ $('#xOk').onclick=()=>{const s=$('#xS').value,c=$('#xC').value;d.close();exportNotesAll({s:s||null,i:s&&c!==''?+c:null})};d.showModal()}
+async function exportNotesAll(f){f=f||{};
+ const ns=[...S.notes].filter(n=>!n.rm&&(!f.s||n.s===f.s)&&(f.i==null||n.i===f.i)).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||a.i-b.i||a.c-b.c);
+ if(!ns.length)return alert('No sticky notes to export for this selection.');
  const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Preparing sticky notes PDF…</p>');
  const day=dk(Date.now()),safe=t=>String(t||'').replace(/[\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,70),files=[],used=new Set(),ref={},img={};
  const toUrl=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(b)});let miss=0;
@@ -768,9 +774,9 @@ async function exportNotesAll(){
     if(a.k==='img')return'<img src="'+(inPdf?img[a.id]:encodeURI(r))+'" alt="'+esc(a.nm)+'">';
     const ic=a.k==='pdf'?'📄':a.k==='html'?'🌐':'🎙';return'<div class="f">'+ic+' '+(inPdf?esc(r)+' (in the ZIP)':'<a href="'+encodeURI(r)+'">'+esc(r)+'</a>')+' <small>'+fsz(a.sz||0)+'</small></div>'}).join(''),l=ldrAll(n);
    h+='<div class="n" style="background:'+(NC[n.t]||'#fff1a8')+'"><div class="m">'+(NI[n.t]||'')+' '+esc(n.t)+' · '+new Date(n.c).toLocaleString()+(isDone(n)?' · ✔ Done':'')+'</div><div class="x">'+mx(n.x||'')+'</div>'+(l?'<div class="l">'+esc(l)+'</div>':'')+at+'</div>'});return h};
- const ttl='Sticky notes - '+USER+' - '+day,head='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(ttl)+'</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><style>body{font:14px/1.45 system-ui,sans-serif;color:#222;background:#fff;margin:20px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #333;margin:22px 0 8px}h3{font-size:14px;margin:14px 0 6px}.n{border:1px solid #0003;border-radius:6px;padding:8px 10px;margin:0 0 8px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.m{font-size:11px;color:#555;margin-bottom:4px}.x{white-space:pre-wrap}.l{font-size:12px;margin-top:4px}.n img{display:block;max-width:100%;max-height:240mm;margin:6px 0;border-radius:4px}.f{font-size:12px;margin-top:4px}@page{size:A4;margin:12mm}</style></head><body>',
-  intro='<h1>Sticky notes</h1><div class="m">'+esc(USER)+' · '+ns.length+' notes · exported '+day+(files.length?' · '+files.length+' attached files are in the ZIP download (attachments folder)':'')+(miss?' · '+miss+' attachments not on this device yet':'')+'</div>';
- if(files.length){files.unshift({n:'Sticky notes.html',d:new TextEncoder().encode(head+intro+body(false)+'</body></html>')});const u=document.createElement('a');u.href=URL.createObjectURL(zipMake(files));u.download='ca-sticky-notes-'+USER+'-'+day+'.zip';u.click()}
+ const scope=f.s?META[f.s].n+(f.i!=null?' - Ch '+(f.i+1)+' '+((L[f.s][f.i]||{}).t||''):''):'All subjects',ttl=safe('Sticky notes - '+scope+' - '+day),head='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(ttl)+'</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><style>body{font:14px/1.45 system-ui,sans-serif;color:#222;background:#fff;margin:20px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #333;margin:22px 0 8px}h3{font-size:14px;margin:14px 0 6px}.n{border:1px solid #0003;border-radius:6px;padding:8px 10px;margin:0 0 8px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.m{font-size:11px;color:#555;margin-bottom:4px}.x{white-space:pre-wrap}.l{font-size:12px;margin-top:4px}.n img{display:block;max-width:100%;max-height:240mm;margin:6px 0;border-radius:4px}.f{font-size:12px;margin-top:4px}@page{size:A4;margin:12mm}</style></head><body>',
+  intro='<h1>Sticky notes · '+esc(scope)+'</h1><div class="m">'+esc(USER)+' · '+ns.length+' notes · exported '+day+(files.length?' · '+files.length+' attached files are in the ZIP download (attachments folder)':'')+(miss?' · '+miss+' attachments not on this device yet':'')+'</div>';
+ if(files.length){files.unshift({n:'Sticky notes.html',d:new TextEncoder().encode(head+intro+body(false)+'</body></html>')});const u=document.createElement('a');u.href=URL.createObjectURL(zipMake(files));u.download=ttl+'.zip';u.click()}
  const doc=head+intro+body(true)+'<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body></html>';
  if(w){w.document.open();w.document.write(doc);w.document.close()}else{const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));u.download=ttl+'.html';u.click();alert('Pop-ups are blocked, so the notes were downloaded as an HTML file. Open it and choose Print → Save as PDF.')}}
 function exportProg(){const rows=[['SubjectCode','ChapterNo','Chapter',...PK.map(pcolH)]];
@@ -1385,7 +1391,7 @@ document.addEventListener('click',async e=>{
  if(a==='reconnect')reconnect();
  if(a==='exportLog')exportLog();
  if(a==='exportNotes')exportNotes();
- if(a==='exportNotesAll')exportNotesAll();
+ if(a==='exportNotesAll')exportNotesDlg();
  if(a==='exportProg')exportProg();
  if(a==='exportAll')exportAll();
  if(a==='chpw')chPwDlg();
