@@ -751,6 +751,28 @@ function exportLog(){const rows=[['ID','Date','Start','End','Minutes','Hours','S
  [...S.sessions].sort((a,b)=>a.st-b.st).forEach(x=>{const c=L[x.s][x.i];rows.push([x.id,dk(x.st),hm(x.st),hm(x.en),Math.round((x.en-x.st)/6e4),hrs(x).toFixed(2),x.s,META[x.s].n,x.i+1,c?c.t:'',x.a,x.n||'',S.notes.filter(z=>z.sid===x.id).map(z=>z.t+': '+z.x).join(' | ')])});csvOut('ca-study-sessions',rows)}
 function exportNotes(){const rows=[['ID','Created','SubjectCode','Subject','ChapterNo','Chapter','Type','Note','Status','SessionID','LDRQuestions','LDRData']];
  [...S.notes].sort((a,b)=>a.c-b.c).forEach(n=>{const c=L[n.s][n.i];rows.push([n.id,new Date(n.c).toISOString(),n.s,META[n.s].n,n.i+1,c?c.t:'',n.t,n.x,n.rm?'Removed':isDone(n)?'Done':'Open',n.sid||'',ldrAll(n),ldrList(n).length?JSON.stringify(ldrList(n)):''])});csvOut('ca-sticky-notes',rows)}
+/* --- sticky notes: printable PDF (images shown inline) + ZIP with every attachment (images, PDFs, HTML, voice notes) --- */
+async function exportNotesAll(){
+ const ns=[...S.notes].filter(n=>!n.rm).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||a.i-b.i||a.c-b.c);
+ if(!ns.length)return alert('No sticky notes to export.');
+ const w=window.open('','_blank');if(w)w.document.write('<p style="font:16px sans-serif;padding:20px">Preparing sticky notes PDF…</p>');
+ const day=dk(Date.now()),safe=t=>String(t||'').replace(/[\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,70),files=[],used=new Set(),ref={},img={};
+ const toUrl=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r('');f.readAsDataURL(b)});let miss=0;
+ for(const n of ns)for(const a of n.a||[]){if(a.id in ref)continue;const b=await mGet(a.id);if(!b){miss++;ref[a.id]=null;continue}
+  let nm=safe(n.s+' Ch'+(n.i+1)+' - '+(a.nm||a.k));if(!new RegExp('\.'+a.x+'$','i').test(nm))nm+='.'+a.x;let f=nm,k=2;while(used.has(f.toLowerCase()))f=nm.replace(/(\.\w+)$/,' ('+(k++)+')$1');used.add(f.toLowerCase());
+  ref[a.id]='attachments/'+f;files.push({n:ref[a.id],d:new Uint8Array(await b.arrayBuffer())});if(a.k==='img')img[a.id]=await toUrl(b)}
+ const body=inPdf=>{let h='',ls='',lc='';
+  ns.forEach(n=>{const c=L[n.s][n.i];if(n.s!==ls){h+='<h2>'+esc(META[n.s].n)+'</h2>';ls=n.s;lc=''}
+   if(lc!==n.s+':'+n.i){h+='<h3>Ch '+(n.i+1)+' · '+esc(c?c.t:'')+'</h3>';lc=n.s+':'+n.i}
+   const at=(n.a||[]).map(a=>{const r=ref[a.id];if(!r)return'<div class="f">⚠ '+esc(a.nm)+' — not on this device yet</div>';
+    if(a.k==='img')return'<img src="'+(inPdf?img[a.id]:encodeURI(r))+'" alt="'+esc(a.nm)+'">';
+    const ic=a.k==='pdf'?'📄':a.k==='html'?'🌐':'🎙';return'<div class="f">'+ic+' '+(inPdf?esc(r)+' (in the ZIP)':'<a href="'+encodeURI(r)+'">'+esc(r)+'</a>')+' <small>'+fsz(a.sz||0)+'</small></div>'}).join(''),l=ldrAll(n);
+   h+='<div class="n" style="background:'+(NC[n.t]||'#fff1a8')+'"><div class="m">'+(NI[n.t]||'')+' '+esc(n.t)+' · '+new Date(n.c).toLocaleString()+(isDone(n)?' · ✔ Done':'')+'</div><div class="x">'+mx(n.x||'')+'</div>'+(l?'<div class="l">'+esc(l)+'</div>':'')+at+'</div>'});return h};
+ const ttl='Sticky notes - '+USER+' - '+day,head='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(ttl)+'</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><style>body{font:14px/1.45 system-ui,sans-serif;color:#222;background:#fff;margin:20px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #333;margin:22px 0 8px}h3{font-size:14px;margin:14px 0 6px}.n{border:1px solid #0003;border-radius:6px;padding:8px 10px;margin:0 0 8px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.m{font-size:11px;color:#555;margin-bottom:4px}.x{white-space:pre-wrap}.l{font-size:12px;margin-top:4px}.n img{display:block;max-width:100%;max-height:240mm;margin:6px 0;border-radius:4px}.f{font-size:12px;margin-top:4px}@page{size:A4;margin:12mm}</style></head><body>',
+  intro='<h1>Sticky notes</h1><div class="m">'+esc(USER)+' · '+ns.length+' notes · exported '+day+(files.length?' · '+files.length+' attached files are in the ZIP download (attachments folder)':'')+(miss?' · '+miss+' attachments not on this device yet':'')+'</div>';
+ if(files.length){files.unshift({n:'Sticky notes.html',d:new TextEncoder().encode(head+intro+body(false)+'</body></html>')});const u=document.createElement('a');u.href=URL.createObjectURL(zipMake(files));u.download='ca-sticky-notes-'+USER+'-'+day+'.zip';u.click()}
+ const doc=head+intro+body(true)+'<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body></html>';
+ if(w){w.document.open();w.document.write(doc);w.document.close()}else{const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));u.download=ttl+'.html';u.click();alert('Pop-ups are blocked, so the notes were downloaded as an HTML file. Open it and choose Print → Save as PDF.')}}
 function exportProg(){const rows=[['SubjectCode','ChapterNo','Chapter',...PK.map(pcolH)]];
  ORDER.forEach(s=>L[s].forEach(c=>{const p=prog(s,c.i);rows.push([s,c.i+1,c.t,...PK.map(k=>p[k]?1:0)])}));csvOut('ca-chapter-progress',rows)}
 function exportDaily(){const m=byDay(),rows=[['Date','TotalHours',...ORDER.map(s=>s+'Hours')]];
@@ -777,7 +799,7 @@ function importCsv(text){const rows=csvParse(text);if(rows.length<2)throw new Er
   body.forEach(r=>{const s=sub(r),i=chi(r);if(!ok(s,i)){skip++;return}const p=S.progress[pk(s,i)]=S.progress[pk(s,i)]||{};
    PK.forEach(k=>{if(H.includes(pcol(k))&&on(g(r,pcol(k))))p[k]=1});add++});return'chapter progress: '+add+' rows applied, '+skip+' skipped'}
  throw new Error('not a planner CSV (export one from this planner first)')}
-const dataBar=k=>`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="${k==='sessions'?'exportLog':k==='notes'?'exportNotes':'exportProg'}">Export CSV</button><label class="btn ghost sm" style="cursor:pointer">Import CSV<input type="file" id="impCsv" accept=".csv,text/csv" multiple hidden></label></span>`;
+const dataBar=k=>`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="${k==='sessions'?'exportLog':k==='notes'?'exportNotes':'exportProg'}">Export CSV</button>${k==='notes'?'<button class="btn sm" data-act="exportNotesAll" title="PDF of all sticky notes with images, plus a ZIP of every attachment">Export PDF + files</button>':''}<label class="btn ghost sm" style="cursor:pointer">Import CSV<input type="file" id="impCsv" accept=".csv,text/csv" multiple hidden></label></span>`;
 /* --- account management --- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),BP=()=>'ca-final-planner-'+USER+'-backup-';
 async function prune(){if(!DH)return;mFolder();try{const bd=await DH.getDirectoryHandle('backups'),a=[];for await(const [n] of bd.entries())if(n.startsWith(BP()))a.push(n);a.sort();for(const n of a.slice(0,-30))await bd.removeEntry(n)}catch(e){}}
@@ -1363,6 +1385,7 @@ document.addEventListener('click',async e=>{
  if(a==='reconnect')reconnect();
  if(a==='exportLog')exportLog();
  if(a==='exportNotes')exportNotes();
+ if(a==='exportNotesAll')exportNotesAll();
  if(a==='exportProg')exportProg();
  if(a==='exportAll')exportAll();
  if(a==='chpw')chPwDlg();
