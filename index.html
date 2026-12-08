@@ -787,6 +787,39 @@ async function exportNotesAll(f){f=f||{};
  if(files.length&&f.zip){files.unshift({n:'Sticky notes.html',d:new TextEncoder().encode(head+intro+body(false)+'</body></html>')});const u=document.createElement('a');u.href=URL.createObjectURL(zipMake(files));u.download=ttl+'.zip';u.click()}
  const doc=head+intro+body(true)+'<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body></html>';
  if(w){w.document.open();w.document.write(doc);w.document.close()}else{const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));u.download=ttl+'.html';u.click();alert('Pop-ups are blocked, so the notes were downloaded as an HTML file. Open it and choose Print → Save as PDF.')}}
+/* --- study sessions: printable PDF with subject / chapter / activity / date filters --- */
+function exportSessDlg(){const d=$('#dlg'),act=S.sessions,day0=act.length?dk(Math.min(...act.map(x=>x.st))):dk(Date.now());
+ d.innerHTML=`<h2 style="font:700 20px var(--fh);margin:0 0 6px">Export study sessions</h2><small>One PDF with the chosen sessions and totals.</small><label class="f">SUBJECT</label><select id="ySs"></select><label class="f">CHAPTER</label><select id="yC"></select><label class="f">ACTIVITIES</label><div id="yT" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div><div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn ghost sm" id="yTa">Select all</button><button type="button" class="btn ghost sm" id="yTn">Clear</button></div><div style="display:flex;gap:10px"><div style="flex:1"><label class="f">FROM</label><input type="date" id="yF" value="${day0}"></div><div style="flex:1"><label class="f">TO</label><input type="date" id="yTo" value="${dk(Date.now())}"></div></div><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="yN" checked> Include sticky notes added in each session</label><div style="display:flex;gap:8px;margin-top:16px"><button class="btn acc" id="yOk">Export PDF</button><button class="btn ghost" id="yNo">Cancel</button></div>`;
+ const tys=[...new Set(act.map(x=>x.a))].sort((a,b)=>(actAll().indexOf(a)+1||99)-(actAll().indexOf(b)+1||99)||a.localeCompare(b));
+ $('#yT').innerHTML=tys.map(t=>`<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-yt="${esc(t)}" checked>${esc(t)} <small data-ytc="${esc(t)}"></small></label>`).join('')||'<small>No sessions yet.</small>';
+ const selT=()=>[...d.querySelectorAll('[data-yt]')].filter(x=>x.checked).map(x=>x.dataset.yt),
+  inD=x=>{const k=dk(x.st);return(!$('#yF').value||k>=$('#yF').value)&&(!$('#yTo').value||k<=$('#yTo').value)},
+  pass=(x,s,i)=>(!s||x.s===s)&&(i==null||x.i===i)&&inD(x),cnt=(s,i,useT=1)=>{const T=selT();return act.filter(x=>pass(x,s,i)&&(!useT||T.includes(x.a))).length};
+ const fill=()=>{const sv=$('#ySs').value,cv=$('#yC').value;
+  $('#ySs').innerHTML=`<option value="">All subjects (${cnt()})</option>`+ORDER.map(s=>`<option value="${s}">${esc(META[s].n)} (${cnt(s)})</option>`).join('');$('#ySs').value=sv;const s=$('#ySs').value;
+  $('#yC').disabled=!s;$('#yC').innerHTML=s?`<option value="">All chapters (${cnt(s)})</option>`+L[s].filter(c=>act.some(x=>x.s===s&&x.i===c.i)).map(c=>`<option value="${c.i}">${pad(c.i+1)}. ${esc(c.t)} (${cnt(s,c.i)})</option>`).join(''):'<option value="">All chapters</option>';$('#yC').value=s?cv:'';if($('#yC').selectedIndex<0)$('#yC').value='';
+  const ci=$('#yC').value;tys.forEach(t=>{const e=d.querySelector(`[data-ytc="${CSS.escape(t)}"]`);if(e)e.textContent='('+act.filter(x=>pass(x,s||null,s&&ci!==''?+ci:null)&&x.a===t).length+')'})};
+ fill();$('#ySs').onchange=()=>{$('#yC').value='';fill()};$('#yC').onchange=fill;$('#yT').onchange=fill;$('#yF').onchange=fill;$('#yTo').onchange=fill;
+ $('#yTa').onclick=()=>{d.querySelectorAll('[data-yt]').forEach(x=>x.checked=true);fill()};$('#yTn').onclick=()=>{d.querySelectorAll('[data-yt]').forEach(x=>x.checked=false);fill()};$('#yNo').onclick=()=>d.close();
+ $('#yOk').onclick=()=>{const s=$('#ySs').value,c=$('#yC').value,T=selT();if(!T.length)return alert('Select at least one activity.');d.close();exportSessPdf({s:s||null,i:s&&c!==''?+c:null,t:T,all:T.length===tys.length,from:$('#yF').value,to:$('#yTo').value,notes:$('#yN').checked})};d.showModal()}
+function exportSessPdf(f){f=f||{};
+ const r=S.sessions.filter(x=>{const k=dk(x.st);return(!f.s||x.s===f.s)&&(f.i==null||x.i===f.i)&&(!f.t||f.t.includes(x.a))&&(!f.from||k>=f.from)&&(!f.to||k<=f.to)}).sort((a,b)=>a.st-b.st);
+ if(!r.length)return alert('No study sessions to export for this selection.');
+ const w=window.open('','_blank'),day=dk(Date.now()),safe=t=>String(t||'').replace(/[\/:*?"<>|#%]+/g,'-').replace(/\s+/g,' ').trim().slice(0,70);
+ const tot=r.reduce((a,x)=>a+hrs(x),0),dys=new Set(r.map(x=>dk(x.st))),cT=(L[f.s]||[])[f.i];
+ const scope=(f.s?META[f.s].n+(f.i!=null?' - Ch '+(f.i+1)+' '+(cT?cT.t:''):''):'All subjects')+(f.all?'':' - '+f.t.join(', ')),rng=(f.from||dk(r[0].st))+' to '+(f.to||dk(r[r.length-1].st)),ttl='Study sessions - '+safe(scope)+' - '+day;
+ const sum={};r.forEach(x=>{const k=x.s+':'+x.i,g=sum[k]=sum[k]||{s:x.s,i:x.i,h:0,n:0,a:{}};g.h+=hrs(x);g.n++;g.a[x.a]=(g.a[x.a]||0)+hrs(x)});
+ let h='<h2>Summary</h2><table><tr><th>Subject</th><th>Chapter</th><th>Sessions</th><th>Time</th><th>By activity</th></tr>';let ls='';
+ Object.values(sum).sort((a,b)=>ORDER.indexOf(a.s)-ORDER.indexOf(b.s)||a.i-b.i).forEach(g=>{const c=L[g.s][g.i],sh=r.filter(x=>x.s===g.s).reduce((a,x)=>a+hrs(x),0);
+  if(g.s!==ls){ls=g.s;h+='<tr class="sub"><td colspan="3"><b>'+esc(META[g.s].n)+'</b></td><td><b>'+fh(sh)+'</b></td><td></td></tr>'}
+  h+='<tr><td></td><td>Ch '+(g.i+1)+' · '+esc(c?c.t:'')+'</td><td>'+g.n+'</td><td>'+fh(g.h)+'</td><td>'+Object.keys(g.a).map(a=>esc(a)+' '+fh(g.a[a])).join(' · ')+'</td></tr>'});
+ h+='</table><h2>Sessions</h2>';let ld='';
+ r.forEach(x=>{const k=dk(x.st);if(k!==ld){if(ld)h+='</table>';ld=k;const dh=r.filter(z=>dk(z.st)===k).reduce((a,z)=>a+hrs(z),0);h+='<h3>'+new Date(x.st).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' — '+fh(dh)+'</h3><table><tr><th>Time</th><th>Subject · Chapter</th><th>Activity</th><th>Duration</th></tr>'}
+  const c=L[x.s][x.i],nt=f.notes?S.notes.filter(z=>z.sid===x.id&&!z.rm):[];
+  h+='<tr><td class="mono">'+hm(x.st)+'–'+hm(x.en)+'</td><td><b style="color:'+META[x.s].c+'">'+x.s+'</b> Ch '+(x.i+1)+' · '+esc(c?c.t:'')+(x.n?'<div class="m">'+esc(x.n)+'</div>':'')+nt.map(z=>'<div class="nt" style="background:'+(NC[z.t]||'#fff1a8')+'">'+(NI[z.t]||'')+' <b>'+esc(z.t)+':</b> '+esc(z.x||'')+((z.a||[]).length?' <small>('+z.a.length+' attachment'+(z.a.length>1?'s':'')+')</small>':'')+'</div>').join('')+'</td><td>'+esc(x.a)+'</td><td class="mono">'+fh(hrs(x))+'</td></tr>'});
+ h+='</table>';
+ const doc='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(ttl)+'</title><style>body{font:13px/1.4 system-ui,sans-serif;color:#222;background:#fff;margin:20px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;border-bottom:2px solid #333;margin:22px 0 8px}h3{font-size:14px;margin:14px 0 4px}table{width:100%;border-collapse:collapse;margin-bottom:6px}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{font-size:11px;color:#555;text-transform:uppercase}tr{break-inside:avoid}.sub td{background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}.mono{font-family:ui-monospace,monospace;white-space:nowrap}.m{font-size:12px;color:#555}.nt{font-size:12px;border-radius:4px;padding:3px 6px;margin-top:3px;white-space:pre-wrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:12mm}</style></head><body><h1>Study sessions · '+esc(scope)+'</h1><div class="m">'+esc(USER)+' · '+rng+' · '+r.length+' sessions on '+dys.size+' days · total <b>'+fh(tot)+'</b> · exported '+day+'</div>'+h+'<script>addEventListener("load",()=>setTimeout(()=>print(),500))<\/script></body></html>';
+ if(w){w.document.open();w.document.write(doc);w.document.close()}else{const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));u.download=ttl+'.html';u.click();alert('Pop-ups are blocked, so the sessions were downloaded as an HTML file. Open it and choose Print → Save as PDF.')}}
 function exportProg(){const rows=[['SubjectCode','ChapterNo','Chapter',...PK.map(pcolH)]];
  ORDER.forEach(s=>L[s].forEach(c=>{const p=prog(s,c.i);rows.push([s,c.i+1,c.t,...PK.map(k=>p[k]?1:0)])}));csvOut('ca-chapter-progress',rows)}
 function exportDaily(){const m=byDay(),rows=[['Date','TotalHours',...ORDER.map(s=>s+'Hours')]];
@@ -813,7 +846,7 @@ function importCsv(text){const rows=csvParse(text);if(rows.length<2)throw new Er
   body.forEach(r=>{const s=sub(r),i=chi(r);if(!ok(s,i)){skip++;return}const p=S.progress[pk(s,i)]=S.progress[pk(s,i)]||{};
    PK.forEach(k=>{if(H.includes(pcol(k))&&on(g(r,pcol(k))))p[k]=1});add++});return'chapter progress: '+add+' rows applied, '+skip+' skipped'}
  throw new Error('not a planner CSV (export one from this planner first)')}
-const dataBar=k=>`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="${k==='sessions'?'exportLog':k==='notes'?'exportNotes':'exportProg'}">Export CSV</button>${k==='notes'?'<button class="btn sm" data-act="exportNotesAll" title="PDF of chosen sticky notes with images; attached files as an optional ZIP">Export PDF</button>':''}<label class="btn ghost sm" style="cursor:pointer">Import CSV<input type="file" id="impCsv" accept=".csv,text/csv" multiple hidden></label></span>`;
+const dataBar=k=>`<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="${k==='sessions'?'exportLog':k==='notes'?'exportNotes':'exportProg'}">Export CSV</button>${k==='notes'?'<button class="btn sm" data-act="exportNotesAll" title="PDF of chosen sticky notes with images; attached files as an optional ZIP">Export PDF</button>':k==='sessions'?'<button class="btn sm" data-act="exportSessPdf" title="PDF of chosen study sessions with totals">Export PDF</button>':''}<label class="btn ghost sm" style="cursor:pointer">Import CSV<input type="file" id="impCsv" accept=".csv,text/csv" multiple hidden></label></span>`;
 /* --- account management --- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),BP=()=>'ca-final-planner-'+USER+'-backup-';
 async function prune(){if(!DH)return;mFolder();try{const bd=await DH.getDirectoryHandle('backups'),a=[];for await(const [n] of bd.entries())if(n.startsWith(BP()))a.push(n);a.sort();for(const n of a.slice(0,-30))await bd.removeEntry(n)}catch(e){}}
@@ -1400,6 +1433,7 @@ document.addEventListener('click',async e=>{
  if(a==='exportLog')exportLog();
  if(a==='exportNotes')exportNotes();
  if(a==='exportNotesAll')exportNotesDlg();
+ if(a==='exportSessPdf')exportSessDlg();
  if(a==='exportProg')exportProg();
  if(a==='exportAll')exportAll();
  if(a==='chpw')chPwDlg();
